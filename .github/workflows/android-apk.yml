@@ -32,20 +32,24 @@ jobs:
         with:
           gradle-version: "8.9"
 
+      - name: Prepare Narmo app icon
+        run: |
+          mkdir -p app/src/main/res/drawable-nodpi
+          base64 -d app/narmo_icon.b64 > app/src/main/res/drawable-nodpi/narmo_icon.jpg
       - name: Build APK
         run: gradle --no-daemon assembleDebug
 
       - name: Create ZIP containing APK
         run: |
           mkdir -p release
-          cp app/build/outputs/apk/debug/app-debug.apk release/WebsiteApp.apk
+          cp app/build/outputs/apk/debug/app-debug.apk release/Narmo.apk
           cd release
-          zip WebsiteApp-with-APK.zip WebsiteApp.apk
+          zip Narmo-Android.zip WebsiteApp.apk
 
       - name: Upload APK and ZIP
         uses: actions/upload-artifact@v4
         with:
-          name: WebsiteApp-Android
+          name: Narmo-Android
           path: |
             release/WebsiteApp.apk
             release/WebsiteApp-with-APK.zip
