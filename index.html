@@ -1953,5 +1953,24 @@ $('mapMic').onclick=function(){
 };
 $('mapDest').addEventListener('keydown',function(e){if(e.key==='Enter'){e.preventDefault();mapOpen(mapDirUrl(false))}});
 </script>
+<script>
+(function(){
+const box=document.querySelector('#chatModal .chat-tools');if(!box||document.getElementById('narmoFileTools'))return;
+const w=document.createElement('div');w.id='narmoFileTools';w.style.cssText='display:flex;gap:7px;flex-wrap:wrap;margin-top:9px';
+w.innerHTML='<button id="narmoAttach" type="button">📎 ارسال PDF / PPTX</button><button id="narmoPdf" type="button">📄 ساخت PDF</button><button id="narmoPptx" type="button">📊 ساخت پاورپوینت</button><input id="narmoFile" type="file" accept=".pdf,.pptx" hidden>';
+box.appendChild(w);
+const $=id=>document.getElementById(id);
+function load(src){return new Promise((ok,no)=>{let x=document.createElement('script');x.src=src;x.onload=ok;x.onerror=no;document.head.appendChild(x)})}
+async function pdfText(f){await load('https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.min.js');pdfjsLib.GlobalWorkerOptions.workerSrc='https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.worker.min.js';let p=await pdfjsLib.getDocument({data:await f.arrayBuffer()}).promise,a=[];for(let i=1;i<=Math.min(p.numPages,35);i++){let t=await(await p.getPage(i)).getTextContent();a.push('صفحه '+i+': '+t.items.map(x=>x.str).join(' '))}return a.join('\n').slice(0,35000)}
+async function pptText(f){await load('https://cdnjs.cloudflare.com/ajax/libs/jszip/3.10.1/jszip.min.js');let z=await JSZip.loadAsync(await f.arrayBuffer()),ns=Object.keys(z.files).filter(x=>/^ppt\/slides\/slide\d+\.xml$/.test(x)).sort((a,b)=>+a.match(/slide(\d+)/)[1]-+b.match(/slide(\d+)/)[1]),a=[];for(let i=0;i<Math.min(ns.length,50);i++){let d=new DOMParser().parseFromString(await z.file(ns[i]).async('text'),'application/xml');a.push('اسلاید '+(i+1)+': '+[...d.getElementsByTagName('a:t')].map(x=>x.textContent).join(' '))}return a.join('\n').slice(0,35000)}
+$('narmoAttach').onclick=()=>$('narmoFile').click();
+$('narmoFile').onchange=async e=>{let f=e.target.files[0];e.target.value='';if(!f)return;if(f.size>20*1024*1024){alert('حداکثر حجم فایل ۲۰ مگابایت است.');return}try{let t=/\.pdf$/i.test(f.name)?await pdfText(f):/\.pptx$/i.test(f.name)?await pptText(f):null;if(!t)throw Error('فقط PDF و PPTX پشتیبانی می‌شوند.');if(!t.trim())throw Error('متنی استخراج نشد؛ شاید فایل اسکن‌شده باشد.');await sendText('این فایل را بررسی کن. نام: '+f.name+'\n'+t+'\nخلاصه، نکات مهم و ایرادهای احتمالی را بگو.')}catch(x){alert('خطا در خواندن فایل: '+x.message)}};
+async function make(kind){let topic=prompt('موضوع فایل را بنویس:');if(!topic)return;try{let q=kind==='pdf'?'یک سند فارسی منظم با عنوان و بخش‌بندی درباره این موضوع بنویس: ':'فقط JSON معتبر با ساختار {"title":"عنوان","slides":[{"title":"عنوان اسلاید","bullets":["نکته"]}]} برای یک ارائه ۸ اسلایدی فارسی بساز درباره: ';let a=await aiRequest([{role:'user',content:q+topic}],['تو دستیار ساخت فایل نرمو هستی. خروجی دقیق و کاربردی بساز.'],null);
+if(kind==='pdf'){await load('https://cdnjs.cloudflare.com/ajax/libs/jspdf/2.5.1/jspdf.umd.min.js');let d=new jspdf.jsPDF({unit:'pt',format:'a4'});d.setFontSize(12);let lines=d.splitTextToSize(a.replace(/[#*_]/g,''),500),y=45;for(let line of lines){if(y>790){d.addPage();y=45}d.text(line,45,y);y+=17}d.save('narmo-document.pdf');alert('PDF ساخته شد. برای نمایش درست فارسی باید فونت فارسی در نسخه بعدی جاسازی شود.')}
+else{let m=a.match(/\{[\s\S]*\}/);if(!m)throw Error('پاسخ اسلایدها معتبر نیست');let o=JSON.parse(m[0]);if(!Array.isArray(o.slides))throw Error('اسلایدی پیدا نشد');await load('https://cdn.jsdelivr.net/npm/pptxgenjs@3.12.0/dist/pptxgen.bundle.js');let p=new pptxgen();p.layout='LAYOUT_WIDE';p.author='Narmo';p.title=o.title||topic;o.slides.slice(0,20).forEach((s,i)=>{let sl=p.addSlide();sl.background={color:'101B32'};sl.addText(s.title||('اسلاید '+(i+1)),{x:.6,y:.4,w:12,h:.8,fontFace:'Arial',fontSize:26,bold:true,color:'7FD7FF',align:'right',rtlMode:true});sl.addText((s.bullets||[]).map(x=>'• '+x).join('\n'),{x:.8,y:1.5,w:11.5,h:5.2,fontFace:'Arial',fontSize:20,color:'FFFFFF',align:'right',rtlMode:true,breakLine:false})});await p.writeFile({fileName:'narmo-presentation.pptx'})}
+}catch(x){alert('ساخت فایل ناموفق بود: '+x.message)}}
+$('narmoPdf').onclick=()=>make('pdf');$('narmoPptx').onclick=()=>make('pptx');
+})();
+</script>
 </body>
 </html>
