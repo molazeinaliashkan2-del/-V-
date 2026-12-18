@@ -6,7 +6,7 @@
 
     <application
         android:allowBackup="true"
-        android:label="Narmo"
+        android:label="Bay Max"
         android:icon="@drawable/narmo_icon"
         android:usesCleartextTraffic="false"
         android:theme="@android:style/Theme.Material.Light.NoActionBar">
